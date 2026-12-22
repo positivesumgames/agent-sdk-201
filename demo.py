@@ -68,7 +68,7 @@ def replay(root, full):
     fixed = guard.read_bytes()
     for code, expected in [(starter, [6, 10, 11]), (fixed, [])]:
         guard.write_bytes(code)
-        run("incident")
+        run("incident", "--no-predict")
         rows = record("incident")["rows"]
         failed = [i for i, row in enumerate(rows, 1) if not row["ok"]]
         print("Incident failures:", failed)

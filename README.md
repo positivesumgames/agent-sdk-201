@@ -23,6 +23,10 @@ Installation needs internet access. The replay uses a scripted model on localhos
 
 ## See the completed agent first
 
+[Terminal recording](docs/fixbot.cast) · [What to look for](docs/REPLAY.md)
+
+With asciinema installed, play the recorded run using `asciinema play docs/fixbot.cast`. To reproduce it yourself, run the command below.
+
 ```sh
 python demo.py
 ```
