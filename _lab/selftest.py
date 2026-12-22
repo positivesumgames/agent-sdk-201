@@ -29,7 +29,7 @@ DOC_LINKS = [
     "https://code.claude.com/docs/en/agent-sdk/cost-tracking",
 ]
 
-SKIP_DIRS = {"work", "runs", ".lab", ".venv", "venv", "__pycache__", ".git"}
+SKIP_DIRS = {"work", "runs", ".lab", ".venv", ".venv-observe", "venv", "__pycache__", ".git"}
 
 
 def _copy(dst: Path) -> None:

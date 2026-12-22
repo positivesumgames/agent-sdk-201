@@ -58,3 +58,11 @@ The self-test exercises the starter and solution in temporary copies. See [CI ru
 ## Optional live runs
 
 Live calls cost money and can vary. Use a dedicated, isolated workspace with no unrelated credentials. Supply your own restricted Anthropic API key through the environment, check the model in `fixbot/agent.py` is available to you, then use `python lab.py doctor --live`. Omit `--offline` only for a run you intend to pay for. Keep run logs and progress private. Review any traces before sharing them.
+
+## Evaluate a change without a model key
+
+[Compare two approval rules](OBSERVABILITY.md) on eight synthetic traces. Run locally with Python alone, or send the synthetic dataset to a Langfuse project you control.
+
+```sh
+python observability/review.py
+```

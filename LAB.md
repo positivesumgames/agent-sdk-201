@@ -184,3 +184,7 @@ Answer the three questions in `answers/part7.md` the way you would to a customer
 ## When you're done
 
 Read [BLUEPRINT.md](BLUEPRINT.md): every decision you made here, the default it replaced, and the evidence you'd show a customer. It's the page to keep for the next agent.
+
+## Extension · Does the approval still apply?
+
+[Compare two closure rules](OBSERVABILITY.md) on eight labeled examples. Run locally or compare scores in a Langfuse project. This extension is independent of the written Part 7 exercise.

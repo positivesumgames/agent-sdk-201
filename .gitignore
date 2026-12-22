@@ -9,3 +9,4 @@ suite/yours.json
 .DS_Store
 dist/
 *.log
+.venv-observe/
