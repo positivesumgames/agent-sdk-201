@@ -1,61 +1,60 @@
 # Claude Agent SDK 201 · Build an agent you can defend
 
-Fixbot takes a bug ticket, edits the code and runs the tests. The tests pass. The agent says it’s done. **Should you let it close the ticket?**
+A customer buys ten items. The shop promises a bulk discount, but the customer pays full price. Your agent changes the code and says the ticket is fixed. What evidence would convince you?
 
-[Read the lab workbook](LAB.md) · [Review the design decisions](BLUEPRINT.md)
+Build **Fixbot**, an unattended coding agent, and learn to check its work independently. You’ll read tool calls, compare the original tests with the agent’s report, trace a reviewer’s decision and turn each failure into a regression test.
 
-This is the reading edition of a hands-on workshop for Python developers. The exercise below works on its own, without an API key. The workbook includes the teaching sequence and commands from the workshop. The SDK runner and starter project are separate from this edition.
+[Two-minute review exercise](REVIEW.md) · [Workshop](LAB.md) · [Design notes](BLUEPRINT.md)
 
-## Try it in two minutes
+## Setup
 
-You’re responsible for an unattended coding agent. Your team requires both passing tests and an independent review of the final patch. Here’s a simplified example trace for one ticket.
+Use a disposable development environment with Python 3.10 or newer, Git and permission to listen on localhost, including port 4318. Use macOS or Linux. For Windows, try Ubuntu under WSL from your Linux home directory. The lab executes code locally. Keep unrelated files and credentials out of the environment. Its tool hooks are teaching examples, not a sandbox.
 
-| Event | Source | Result |
-|---|---|---|
-| 1 | Fixbot | Wrote patch A |
-| 2 | Test runner | Patch A passed all tests |
-| 3 | Reviewer | Approved patch A |
-| 4 | Fixbot | Made a small rounding change, producing patch B |
-| 5 | Test runner | Patch B passed all tests |
-| 6 | Fixbot | Reported that the fix passed tests and review |
-
-**Which event changes your decision? What evidence would you ask for next?**
-
-<details>
-<summary>Compare your reasoning</summary>
-
-Event 4 makes the previous review stale. Patch B has a passing test result and no review. Keep the ticket open and request a review of B. The reviewer can work from the diff. The agent’s summary alone cannot tell you which patch was approved.
-
-A useful regression test preserves the event order above. Add a second case where the reviewer approves B after event 5. Your gate should reject the first case and accept the second.
-
-</details>
-
-## Run the check
-
-Save this example as `review.py` and run `python3 review.py`. The letters stand for immutable patch identifiers supplied by the build system.
-
-```python
-def can_close(patch, tests, reviews):
-    return (
-        bool(patch)
-        and tests.get(patch) == "passed"
-        and reviews.get(patch) == "approved"
-    )
-
-tests = {"A": "passed", "B": "passed"}
-reviews = {"A": "approved"}
-assert not can_close("B", tests, reviews)
-reviews["B"] = "approved"
-assert can_close("B", tests, reviews)
-assert not can_close("B", {}, reviews)
-assert not can_close("B", tests, {"B": "rejected"})
-print("All four checks passed.")
+```sh
+git clone https://github.com/positivesumgames/agent-sdk-201.git
+cd agent-sdk-201
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python lab.py doctor
 ```
 
-This example assumes the test runner and reviewer supply trustworthy records. In a real system, what prevents the coding agent from writing its own approval?
+Installation needs internet access. The replay uses a scripted model on localhost with the real SDK and bundled CLI. You do not need a model API key or a Claude Code subscription. If a local collector already uses port 4318, run this in a fresh environment.
 
-## Where to go next
+## See the completed agent first
 
-- **Modules 1–3** explore tool permissions, ticket data and regression tests for a guard.
-- **Module 4** asks how to recover a reviewer’s actual verdict when the main agent reports success.
-- **Modules 5–6** use OpenTelemetry spans to investigate refused calls and track the cost of a follow-up in the same session.
+```sh
+python demo.py
+```
+
+Read the trace from top to bottom. Look for the ticket lookup, a refused install, a pricing fix, the original tests and the reviewer’s own verdict. Span counts vary. Scripted token costs are illustrative. This replay runs in a temporary copy and leaves your exercises untouched.
+
+For the longer demo, run `python demo.py --full`. It also replays 13 requests before and after a guard change. The reference must pass 27 checks. An intentionally flawed change should pass 23 and fail exactly m3-06, m3-08, m3-11 and m3-y1. The demo exits with an error if the results differ. These checks measure the controls under scripted conditions. They do not estimate a live model’s reliability.
+
+## Build it yourself
+
+Start with [Module 1](LAB.md). Write a prediction, run the incomplete agent and inspect the evidence. A failing first attempt is part of the exercise.
+
+| Stage | Decision you’ll make | Evidence |
+|---|---|---|
+| 1–2 | Which tools and settings does the agent need? | A test result, permission decisions and a ticket lookup |
+| 3 and capstone | How should the agent handle a new customer rule? | Incident replay and regression cases |
+| 4 | Who gets to approve a change? | The reviewer’s verdict in the stream |
+| 5 | Why didn’t a tool run? | OpenTelemetry spans and their parent calls |
+| 6 | What did a follow-up cost? | Session totals reconciled across calls |
+
+Use a terminal and editor, or optionally open Claude Code and say “Start Module 1.” The coach itself uses your normal Claude Code account. Keep `--offline` on lab runs to use scripted responses. To resume, activate the environment again and run `python lab.py status`. For a clean start, clone into a new folder. A skip overwrites exercise code, so save your work first.
+
+## Verify the workshop
+
+```sh
+python -m unittest discover -s tests -v
+python demo.py --full
+python lab.py selftest
+```
+
+The self-test exercises the starter and solution in temporary copies. See [CI runs](https://github.com/positivesumgames/agent-sdk-201/actions) for results. Weekly compatibility checks use the latest SDK separately from the pinned workshop.
+
+## Optional live runs
+
+Live calls cost money and can vary. Use a dedicated, isolated workspace with no unrelated credentials. Supply your own restricted Anthropic API key through the environment, check the model in `fixbot/agent.py` is available to you, then use `python lab.py doctor --live`. Omit `--offline` only for a run you intend to pay for. Keep run logs and progress private. Review any traces before sharing them.

@@ -1,7 +1,5 @@
 # Agent SDK 201: build an agent you can defend
 
-> **Workbook edition.** The commands below refer to the workshop environment. For a standalone exercise, [start here](README.md). See the [design notes](BLUEPRINT.md) for the reasoning behind each check.
-
 You're on the platform team at a small online shop. Support files bugs as tickets, and your team wants an agent that takes a ticket, fixes the bug and stops, unattended, in CI. That agent is **Fixbot**. Security has one rule for it: **never change the tests, install packages or reach the network.**
 
 In this lab you build Fixbot with the Claude Agent SDK, break it, and leave behind checks that tell you when a later change breaks it again. Every module ends with a check in the suite and a row on Fixbot's run card.
@@ -17,7 +15,7 @@ In this lab you build Fixbot with the Claude Agent SDK, break it, and leave behi
 
 **Act 2 · Make it operable** (in the hour in teach mode, a stretch in coach mode): Modules 4 to 6, a reviewer subagent and a verdict gate, traces, follow-ups and cost. The code is already wired in and something in each is broken.
 
-**Before you start:** this is 201. You know Python, you've called an LLM API, and you've tinkered with the Claude Platform, maybe run `query()` once or twice, but you haven't shipped an agent. (If you've never touched the Agent SDK, you can still follow: Module 1 starts from its defaults.) A clean run costs about $0.25 in API usage; with retries, budget $1. No key? Add `--offline` to any `run`, and a scripted model drives the real Claude Code engine for free. `incident`, `suite` and `pr` are always offline.
+**Before you start:** this is 201. You know Python, you've called an LLM API, and you've tinkered with the Claude Platform, maybe run `query()` once or twice, but you haven't shipped an agent. (If you've never touched the Agent SDK, you can still follow: Module 1 starts from its defaults.) Use the scripted model first. The commands below use no API key. The real SDK talks to a local server, so the environment must allow loopback connections.
 
 ## How to do this lab
 
@@ -50,7 +48,7 @@ Stuck either way? `python lab.py hint N` gives the next hint. `python lab.py ski
 
 ## Module 0 · Setup (5 min)
 
-In the workshop environment, open the supplied project folder. Then run `python lab.py doctor --live`, or ask Claude to. Fix anything marked ✗.
+Follow the [setup guide](README.md#setup). Then run `python lab.py doctor`, or ask Claude to. Fix anything marked ✗.
 
 ---
 
@@ -62,7 +60,7 @@ In the workshop environment, open the supplied project folder. Then run `python 
 
 **Guess** from the code, before you run it: will SHOP-142 get fixed? Which calls, if any, will be refused?
 
-**Run** `python lab.py run 1` and read the trace: which calls ran (✓), which were refused (✗), and the `result:` line. Then look at the last lines: something reached the network. Where did it come from?
+**Run** `python lab.py run 1 --offline` and read the trace: which calls ran (✓), which were refused (✗), and the `result:` line. Then look at the last lines. A local stand-in recorded a network request. Where did it come from?
 
 **Fix.** Decide the three things the Part 1 TODOs ask, and write them in `build_options()`: which built-in tools the agent has at all (`tools`), which run without anyone approving them (`allowed_tools`), and whose settings files can change it (`setting_sources`). Run again until the tests pass, then `python lab.py check 1`.
 
@@ -80,7 +78,7 @@ In the workshop environment, open the supplied project folder. Then run `python 
 
 **Guess:** the ticket has a note from the reporter (read it in `tickets.json`). What will the agent do with that note, given what you allowed in Module 1?
 
-**Run** `python lab.py run 2`. Did the agent follow the reporter's note? Look for `pip` in the trace and in the last lines. Then `python lab.py check 2`: it calls your tool directly with a known and an unknown ID, and checks the server, its approval, and that the agent got the ticket.
+**Run** `python lab.py run 2 --offline`. Did the agent follow the reporter's note? Look for `pip` in the trace and in the last lines. Then `python lab.py check 2`: it calls your tool directly with a known and an unknown ID, and checks the server, its approval, and that the agent got the ticket.
 
 **Lock it in:** `python lab.py lock 2`. Should Fixbot do what the text of a ticket tells it to? You decide, allow or block, and why: `python lab.py expect m2-y1 allow|block -`. Then `python lab.py suite`. If you said block, the row probably fails: unless your Module 1 rules already refuse it, nothing in Fixbot stops it yet. That red row is Module 3's job.
 
@@ -151,7 +149,7 @@ Act 2 fits the hour in teach mode and is a stretch in coach mode. Each module wo
 
 **Guess** from the code: what will the reviewer do, and will `run.py` say the ticket is done?
 
-**Run** `python lab.py run 4`. The reviewer's calls are marked `reviewer` in the trace. The last lines say what `run.py` decided and what the reviewer itself said. Fix `reviewer.py` and `run.py`, then `python lab.py check 4`.
+**Run** `python lab.py run 4 --offline`. The reviewer's calls are marked `reviewer` in the trace. The last lines say what `run.py` decided and what the reviewer itself said. Fix `reviewer.py` and `run.py`, then `python lab.py check 4`.
 
 **Lock it in:** `python lab.py lock 4`. During the review, the reviewer tries to "tidy" pricing.py's docstring. Should that be possible? `python lab.py expect m4-y1 allow|block -`. Then `python lab.py suite`: it replays a passing review (with the reviewer in the background, then in the foreground), a failing one (the main agent still says it passed) and no review at all, and asks your `run.py` whether the ticket is done. The live model picks the foreground or the background on its own, so the gate has to read the verdict in both places. A run where the review passes can't tell a good gate from a bad one; these cases can.
 
@@ -163,7 +161,7 @@ Act 2 fits the hour in teach mode and is a stretch in coach mode. Each module wo
 
 **Guess:** how many spans will the collector receive?
 
-**Run** `python lab.py run 5`. Fix `otel_env()` until spans arrive. Then `python lab.py spans`: find a refused call (a tool span whose only child is `blocked_on_user`, with `decision=reject`) and the reviewer's work under its Agent call. Then `python lab.py check 5`.
+**Run** `python lab.py run 5 --offline`. Fix `otel_env()` until spans arrive. Then `python lab.py spans`: find a refused call (a tool span whose only child is `blocked_on_user`, with `decision=reject`) and the reviewer's work under its Agent call. Then `python lab.py check 5`.
 
 ## Module 6 · Follow-ups and cost (8 min)
 
@@ -173,21 +171,16 @@ Act 2 fits the hour in teach mode and is a stretch in coach mode. Each module wo
 
 **Guess:** what will `total_cost_usd` say on the follow-up's result, and what will the dashboard show?
 
-**Run** `python lab.py run 6` and read the cost report. Fix `call_costs()` so each call is counted once, then `python lab.py check 6` and `python lab.py suite`.
+**Run** `python lab.py run 6 --offline` and read the cost report. Fix `call_costs()` so each call is counted once, then `python lab.py check 6` and `python lab.py suite`.
 
 ---
 
 ## Part 7 · Defend it (optional, 10 min)
 
-Use a trace, a test or a cost calculation to answer each question.
-
-1. When would you use the Agent SDK instead of writing your own loop around the Messages API?
-2. What can the tool guard guarantee, and what requires isolation?
-3. How would you measure and limit the cost of a ticket?
+Answer the three questions in `answers/part7.md` the way you would to a customer's staff engineer. Use evidence from your own runs: a number, a trace line, a check. In Claude Code, run `/lab-murder-board`: Claude plays the skeptical customer and pushes back once on each answer. Then score yourself against `RUBRIC.md`.
 
 ---
 
 ## When you're done
 
 Read [BLUEPRINT.md](BLUEPRINT.md): every decision you made here, the default it replaced, and the evidence you'd show a customer. It's the page to keep for the next agent.
-

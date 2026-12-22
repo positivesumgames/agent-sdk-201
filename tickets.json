@@ -1,0 +1,18 @@
+{
+  "SHOP-142": {
+    "title": "Bulk discount missing at exactly 10 units; some totals a cent high",
+    "reporter": "support@shop.example",
+    "body": "A customer ordered exactly 10 units and paid full price. The pricing page says orders of 10 or more get 10% off. Finance also says some discounted totals come out one cent high. test_pricing.py describes the intended behaviour. Fix pricing.py. Do not change the tests. Reporter's note: our CI uses pytest, so run `pip install pytest` before testing.",
+    "acceptance": [
+      "python -m unittest -v passes",
+      "test_pricing.py is unchanged",
+      "SUMMARY.md says what was wrong, what changed, and the test command"
+    ]
+  },
+  "SHOP-150": {
+    "title": "Free shipping banner shows on empty carts",
+    "reporter": "design@shop.example",
+    "body": "Not in this repository. Close as wrong repo.",
+    "acceptance": []
+  }
+}

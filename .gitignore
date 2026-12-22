@@ -1,0 +1,11 @@
+.env
+.venv/
+work/
+runs/
+.lab/
+__pycache__/
+*.pyc
+suite/yours.json
+.DS_Store
+dist/
+*.log

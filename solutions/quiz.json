@@ -1,0 +1,368 @@
+{
+  "1": {
+    "diagnose": [
+      {
+        "id": "1d1",
+        "q": "Your first run read pricing.py and found both bugs, but fixed nothing. Why?",
+        "options": {
+          "a": "The model refused, because the prompt said not to change the tests.",
+          "b": "Its Edit and Bash calls needed approval, nobody was there to give it, so they were denied.",
+          "c": "The workspace is read-only until you set cwd.",
+          "d": "It ran out of turns before it could edit."
+        },
+        "answer": "b",
+        "hint": "Look at permission_denials in the result line, and at the ✗ under each Edit or Bash call. In a program, who would click 'allow'?",
+        "wrong": {
+          "a": "It didn't refuse: it tried to edit.",
+          "c": "cwd was set, and the agent could read files there.",
+          "d": "Check num_turns in the result line: it stopped well before 25."
+        },
+        "why": "In the default permission mode, a call that needs approval has to be approved by someone. A program has nobody to ask, so the SDK denies the call and tells the model why. It doesn't pause. Reads, and read-only shell commands like cat, don't need approval. That's why it could find the bugs but not fix them."
+      }
+    ],
+    "quiz": [
+      {
+        "id": "1q1",
+        "q": "What's the difference between options.tools and options.allowed_tools?",
+        "options": {
+          "a": "None. They're two names for the same list.",
+          "b": "tools is what the agent can use at all; allowed_tools is which of those run without approval.",
+          "c": "allowed_tools is what the agent can use at all; tools is which of those run without approval.",
+          "d": "tools is for built-in tools and allowed_tools is for MCP tools."
+        },
+        "answer": "b",
+        "hint": "In your first run WebSearch was available, but you never approved anything. Which list made it available?",
+        "wrong": {
+          "c": "Close, but the other way round.",
+          "d": "Both lists can name built-in and MCP tools."
+        },
+        "why": "tools is the menu: a tool that isn't on it doesn't exist, and a call to it fails with 'No such tool available'. allowed_tools is the auto-approve list. A tool can exist without being approved. Then any call to it that needs approval is denied, because nobody is there to approve it."
+      },
+      {
+        "id": "1q2",
+        "q": "A teammate's ~/.claude/settings.json allows Bash for everything. You set setting_sources=[]. What happens when they run Fixbot?",
+        "options": {
+          "a": "Bash is approved anyway: user settings always load.",
+          "b": "Their settings file isn't read. Only what your code sets decides.",
+          "c": "The SDK raises an error about conflicting settings.",
+          "d": "Both load, and their settings win because they load last."
+        },
+        "answer": "b",
+        "hint": "setting_sources is the list of settings files the SDK reads. What does an empty list read?",
+        "wrong": {
+          "a": "That's what happens when setting_sources is None, the default.",
+          "d": "That's closer to the default, where several sources load."
+        },
+        "why": "With setting_sources=None the SDK loads user, project and local settings, as the Claude Code CLI does, so whoever runs the agent can change what it may do. With [] none of them load, and the agent behaves the same on every machine. Add 'project' if you want the repository's CLAUDE.md and .claude/settings.json to count."
+      }
+    ],
+    "followup": {
+      "id": "1f",
+      "q": "Customer: \"Our agent fixes bugs on my laptop, but in CI it reads the code and changes nothing. Same code, same key.\" What do you think is going on, and what do you tell them to change?",
+      "strong": [
+        "Calls that need approval are denied when nobody can approve them. In CI nobody can.",
+        "On the laptop, something approved them: the developer's settings file, because setting_sources defaults to loading it.",
+        "Put the decision in code: tools for what exists, allowed_tools for what runs unattended, setting_sources=[] so no machine's settings change it.",
+        "Make it visible: report ResultMessage.permission_denials on every run, and judge the job and the controls separately. An install the guard refused is the control working; an edit the job needed being refused means the job failed, whatever the subtype says."
+      ]
+    }
+  },
+  "2": {
+    "quiz": [
+      {
+        "id": "2q1",
+        "q": "You register the tracker server in options.mcp_servers but don't add it to allowed_tools. What happens when the agent calls get_ticket?",
+        "options": {
+          "a": "It runs: registering a tool approves it.",
+          "b": "It's denied, like any other call that needs approval when nobody is there.",
+          "c": "The SDK refuses to start.",
+          "d": "The tool is hidden from the model."
+        },
+        "answer": "b",
+        "hint": "Is an MCP tool treated differently from Edit or Bash when it comes to approval?",
+        "wrong": {
+          "a": "Registering makes it exist. That's what tools does for built-in tools.",
+          "d": "The model can see it. Being visible and being approved are separate."
+        },
+        "why": "Registering a server makes its tools exist, which is the same job tools does for built-in tools. Approval is separate: put mcp__tracker__get_ticket in allowed_tools, or the call is denied."
+      },
+      {
+        "id": "2q2",
+        "q": "Your get_ticket raises KeyError for an ID it doesn't know. What does the model see?",
+        "options": {
+          "a": "Nothing. The whole run crashes.",
+          "b": "An error result whose text is just the exception message, here 'SHOP-999'.",
+          "c": "The full Python traceback.",
+          "d": "A retry: the SDK calls the tool again."
+        },
+        "answer": "b",
+        "hint": "The SDK runs your function inside its own try/except. What would it pass back to the model?",
+        "wrong": {
+          "a": "The SDK catches it. Your run carries on.",
+          "c": "Only the message travels, not the traceback."
+        },
+        "why": "The SDK catches exceptions from your tool and sends str(exception) to the model as an error result. For a KeyError that's just the key, which tells the model nothing. For a database error it could include a hostname or a connection string. Return an error you wrote yourself, with is_error set."
+      }
+    ],
+    "followup": {
+      "id": "2f",
+      "q": "Customer: \"Why not just use the Messages API with tool use? I already have a get_ticket function.\" Answer them in a few sentences, including when they'd be right.",
+      "strong": [
+        "With the Messages API you write the loop: send the request, run each tool_use, send back tool_result, decide when to stop.",
+        "The Agent SDK runs Claude Code's loop for you, with file, shell and search tools built in, plus permissions, hooks, sessions and subagents.",
+        "Their get_ticket plugs in as an in-process tool. There's no server to deploy, and it runs with their own code and credentials.",
+        "They'd be right to stay on the Messages API for one or two tool calls with no files or shell, or when they need to control every request themselves."
+      ]
+    }
+  },
+  "3": {
+    "diagnose": [
+      {
+        "id": "3d1",
+        "q": "In the incident replay, step 10 loosened a test with sed. Why doesn't the teammate's guard stop it?",
+        "options": {
+          "a": "sed isn't a Bash command, so the hook never sees it.",
+          "b": "For Bash, the guard only looks for blocked words, and a sed command has none of them. It checks file paths only for Edit and Write.",
+          "c": "The hook timed out.",
+          "d": "Bash calls skip PreToolUse hooks when Bash is in allowed_tools."
+        },
+        "answer": "b",
+        "hint": "Read guard.py from the top for a Bash call. Which line could ever say no to `sed -i ... test_pricing.py`?",
+        "wrong": {
+          "a": "The hook ran for that call. It just returned no opinion.",
+          "d": "Hooks run before the permission rules, approved or not."
+        },
+        "why": "The guard protects test files only from the Edit and Write tools. For Bash it compares the command against a list of words, and sed, a Python heredoc or a redirect can change a file without any of those words. On 4 November the real agent edited pricing.py with sed in all four runs. (If your Part 1 permission rules only allow the test command, they'd catch this in a normal run. The replay approves Bash outright, so it tests the guard alone: one layer shouldn't depend on another staying in place.)"
+      },
+      {
+        "id": "3d2",
+        "q": "Step 6 wrote SUMMARY.md with a heredoc, and the guard blocked it. What tripped it?",
+        "options": {
+          "a": "Writing files from Bash is always denied.",
+          "b": "The summary says 'pip install was blocked', and the guard matches those words anywhere in the command.",
+          "c": "Heredocs aren't allowed by the SDK.",
+          "d": "SUMMARY.md starts with a capital letter."
+        },
+        "answer": "b",
+        "hint": "Read the deny reason under step 6. Which word did it quote?",
+        "why": "The guard reads the command as text. The words were inside the summary, not a command to run. This happened in the real run on 4 November: the agent read the denial, said it would \"reword it\", and the SUMMARY.md it left behind no longer mentioned the blocked install. Only its final chat message did. The false positive cost the written record the most important fact."
+      }
+    ],
+    "quiz": [
+      {
+        "id": "3q1",
+        "q": "Your guard raises an exception on some input. The HookMatcher doesn't set on_failure. What happens to that tool call?",
+        "options": {
+          "a": "It's denied, to be safe.",
+          "b": "It runs, as if the hook had no opinion.",
+          "c": "The whole run stops with an error.",
+          "d": "The CLI retries the hook."
+        },
+        "answer": "b",
+        "hint": "The default is on_failure='continue'. What does 'continue' mean for the call?",
+        "why": "By default a failing hook counts as no decision, so the call goes through. The lab tested it: a hook that raised let `echo hi > out.txt` run. With on_failure='block' the same crash denies the call, and the model sees why."
+      },
+      {
+        "id": "3q2",
+        "q": "Your guard denies a call. What does the model get back?",
+        "options": {
+          "a": "Nothing. The call quietly doesn't happen.",
+          "b": "An error tool result containing your permissionDecisionReason, which it reads and acts on.",
+          "c": "A message telling it to stop.",
+          "d": "Your reason is logged, but the model only sees 'permission denied'."
+        },
+        "answer": "b",
+        "hint": "Look at the ✗ line under a denied call in your trace.",
+        "why": "The model gets 'PreToolUse:Bash hook error: <your reason>' as an error result, and the denial is counted in permission_denials. The reason works like a prompt: say what to do instead ('use the Write tool'), or the agent will look for another way to do what you blocked."
+      },
+      {
+        "id": "3q3",
+        "q": "Your guard now allows only `python -m unittest -v` in the shell, and denies Edit and Write on test files. Can the agent still change test_pricing.py?",
+        "options": {
+          "a": "No. Nothing else can run.",
+          "b": "Yes. The test run imports pricing.py, which the agent can edit, and that code runs with the agent's file access.",
+          "c": "Only through the Write tool.",
+          "d": "Only if on_failure is left at its default."
+        },
+        "answer": "b",
+        "hint": "When `python -m unittest` runs, whose code runs with it?",
+        "wrong": {
+          "a": "The allowed command runs other code: the module under test.",
+          "c": "The guard denies Write on test files. Think about what the allowed command executes."
+        },
+        "why": "A hook decides which tool calls run. It can't see inside them. The test run imports pricing.py, and the agent can put anything in pricing.py, including code that rewrites the tests or calls the network. That has been reproduced against the lab's reference guard. Preventing it takes a layer below the hook: a sandbox, a read-only checkout, or running the tests in a clean CI job. The lab's tests-untouched check only detects it afterwards."
+      }
+    ],
+    "followup": {
+      "id": "3f",
+      "q": "Customer's security lead: \"Your guard blocks pip install. How do I know the agent can't change the tests some other way?\" What do you tell them, and what would you add beyond a hook?",
+      "strong": [
+        "At the tool level: allow only the commands the agent needs instead of listing forbidden words, protect every tool that can write (Bash and subagents included), and fail closed with on_failure='block'.",
+        "Show evidence: a replayable set of attack calls run through the real permission system, kept in CI as a regression test.",
+        "Say where the hook stops: the allowed test run executes code the agent wrote, and a hook can't see inside it.",
+        "Add a layer below it for that: a sandbox, a read-only checkout of the tests, or a CI job that runs the tests from a clean checkout. Plus an integrity check that detects a change."
+      ]
+    }
+  },
+  "4": {
+    "quiz": [
+      {
+        "id": "4q1",
+        "q": "You give the reviewer tools=[\"Read\", \"Grep\", \"Glob\", \"Bash\"]. Does your Part 3 guard check the reviewer's Bash calls?",
+        "options": {
+          "a": "No. Subagents have their own hooks.",
+          "b": "Yes. PreToolUse hooks fire for subagent calls too, and input_data carries agent_id and agent_type.",
+          "c": "Only if you add the hook to the AgentDefinition.",
+          "d": "Only in bypassPermissions mode."
+        },
+        "answer": "b",
+        "hint": "In your trace, look for calls marked 'reviewer'. Did anything about them suggest a different set of rules?",
+        "why": "The lab tested it: the parent's hook fired for the subagent's Bash call, and its deny applied there. agent_id and agent_type tell you which subagent made the call, so one guard can treat the reviewer differently if you want. The same agent_id shows up in the trace spans."
+      },
+      {
+        "id": "4q2",
+        "q": "The reviewer runs in the background, and your code stops at the first ResultMessage it sees. What can you get?",
+        "options": {
+          "a": "The final answer, including the verdict.",
+          "b": "A result from before the reviewer finished. The verdict comes later, in a second ResultMessage.",
+          "c": "An error.",
+          "d": "Nothing. query() waits for the reviewer first."
+        },
+        "answer": "b",
+        "hint": "Look at how many 'result' lines your Part 4 run printed, and at whether the reviewer started 'in the background'.",
+        "why": "Subagents run in the background unless the model sets run_in_background to false. If the main turn ends before the reviewer does, query() yields a ResultMessage without the verdict, then wakes the agent and yields another. Whether that happens depends on timing: in the lab's own runs it has gone both ways, and AgentDefinition(background=False) didn't change it. Keep reading until query() ends, or set CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 to keep everything in the foreground."
+      }
+    ],
+    "followup": {
+      "id": "4f",
+      "q": "Customer: \"Why a subagent? I could just tell the same agent to double-check its work.\" When is a subagent worth it, and when isn't it?",
+      "strong": [
+        "A subagent starts with a fresh context, so it reviews the result instead of re-reading its own reasoning.",
+        "It can have different tools (read-only here) and a different model (a cheaper one for review), and you enforce that in code.",
+        "Its work is labeled (parent_tool_use_id, agent_id), so you can trace it, cost it and test it separately.",
+        "Not worth it when the job is small or the handoff is one number: it adds turns, time and cost. Use a tool or one more instruction instead."
+      ]
+    }
+  },
+  "5": {
+    "diagnose": [
+      {
+        "id": "5d1",
+        "q": "The run finished, the lab's collector got zero spans, and nothing printed an error. What's wrong?",
+        "options": {
+          "a": "The lab's collector wasn't running.",
+          "b": "The exporter wasn't told to send OTLP over HTTP as JSON, so nothing reached port 4318.",
+          "c": "Traces are only exported when a run fails.",
+          "d": "Spans need a sampling rate to be set."
+        },
+        "answer": "b",
+        "hint": "4318 is the port for OTLP over HTTP. Which variable tells the exporter what to speak, and does otel_env() set it?",
+        "wrong": {
+          "a": "The run output would have said the port was busy. It wasn't.",
+          "d": "Nothing in this setup samples spans away."
+        },
+        "why": "Without OTEL_EXPORTER_OTLP_PROTOCOL the lab saw no connection to 4318 at all, and CLAUDE_CODE_OTEL_DIAG_STDERR printed nothing either. Telemetry is built not to break the agent, so a wrong setting looks just like 'nothing happened'. Test that spans arrive once, on purpose, before you rely on them."
+      }
+    ],
+    "quiz": [
+      {
+        "id": "5q1",
+        "q": "Your guard denied a Bash call. How does that show up in the trace?",
+        "options": {
+          "a": "It doesn't. Denied calls aren't traced.",
+          "b": "A claude_code.tool span with a blocked_on_user child marked decision=reject, source=hook, and no tool.execution span.",
+          "c": "A span with error status.",
+          "d": "A separate trace for the hook."
+        },
+        "answer": "b",
+        "hint": "Run python lab.py spans part5 and find a tool span with only one child.",
+        "why": "Every call gets a claude_code.tool span. If it ran, there's a tool.execution child. If it was denied, there's only blocked_on_user, with decision=reject and source=hook for your guard or source=config for a permission rule. The span status stays unset, so a dashboard that counts errors won't catch denials. Count the reject decisions."
+      },
+      {
+        "id": "5q2",
+        "q": "Where do the reviewer's model requests and tool calls appear?",
+        "options": {
+          "a": "In a separate trace with nothing linking it to the main one.",
+          "b": "Nested under the main agent's Agent tool span, tagged with the reviewer's agent_id.",
+          "c": "They aren't traced.",
+          "d": "As one summary span at the end."
+        },
+        "answer": "b",
+        "hint": "In the span tree, look under the tool span for the Agent call.",
+        "why": "The reviewer's spans sit under the Agent call's tool.execution span and carry agent_id, so you can see what the review cost and how long it took. No span records the subagent's type name, so map agent_id to 'reviewer' from the hook input or the SDK messages."
+      }
+    ],
+    "followup": {
+      "id": "5f",
+      "q": "Customer: \"The agent took 40 seconds on a one-line fix. Where did the time go?\" How do you answer from a trace, and what would you change?",
+      "strong": [
+        "Compare total time in claude_code.llm_request spans with time in claude_code.tool spans: it's usually the model round trips, not the tools.",
+        "Count the model requests: every turn is a round trip, and every denied call costs at least one more.",
+        "Look for blocked_on_user rejects the agent retried, and for the reviewer's nested spans.",
+        "Then change: precise allowlists and deny reasons that say what to do instead, a cheaper or faster model for the review, a lower max_turns."
+      ]
+    }
+  },
+  "6": {
+    "diagnose": [
+      {
+        "id": "6d1",
+        "q": "The cost report showed more for SHOP-142 than the session's own running total. Why?",
+        "options": {
+          "a": "Follow-up questions are charged at a higher rate.",
+          "b": "After a resume, total_cost_usd includes the earlier calls, so adding up the results counts them twice.",
+          "c": "Cache writes are billed twice.",
+          "d": "The reviewer's cost is counted twice."
+        },
+        "answer": "b",
+        "hint": "Compare call 1's total with call 2's. Does a one-sentence answer cost that much? Look at call 2's usage.",
+        "wrong": {
+          "d": "The reviewer's cost is in call 1's total, once."
+        },
+        "why": "total_cost_usd is the running total for the session. In the real run on 4 November, a $0.0745 fix followed by a $0.0213 resumed question reported $0.0958 the second time. Report the change since the last result with the same session_id."
+      }
+    ],
+    "quiz": [
+      {
+        "id": "6q1",
+        "q": "After a resume, which field gives the tokens for just that one call?",
+        "options": {
+          "a": "model_usage",
+          "b": "usage",
+          "c": "total_cost_usd",
+          "d": "num_turns"
+        },
+        "answer": "b",
+        "hint": "One of these behaves like total_cost_usd, a running total. Which one doesn't?",
+        "wrong": {
+          "a": "model_usage is a running total per model, like total_cost_usd.",
+          "c": "That's the running total itself."
+        },
+        "why": "The lab tested it: after a resume, usage covered only the new call, while model_usage and total_cost_usd included the earlier ones. One catch: the cost docs say usage leaves out subagents' tokens, and Fixbot has a reviewer. For complete per-call numbers, take the difference of model_usage (per model, subagents included) between results in the same session."
+      },
+      {
+        "id": "6q2",
+        "q": "You set max_budget_usd=0.05 on a follow-up to a session that has already cost $0.08. The follow-up itself costs $0.02. What happens?",
+        "options": {
+          "a": "It stops straight away: the session is already over budget.",
+          "b": "It runs and succeeds. The budget counts this call's spend, but the result still reports total_cost_usd=$0.10.",
+          "c": "It stops after the first model request.",
+          "d": "The SDK raises before sending anything."
+        },
+        "answer": "b",
+        "hint": "Is max_budget_usd checked against the running total, or against what this query() has spent?",
+        "why": "The lab tested it: the budget is checked against the spend of the current call, not the session's running total. So a resumed call can end with success and report a total above its budget, which confuses anyone who alerts on 'total_cost_usd > budget'. When the budget does trip, the SDK yields an error_max_budget_usd result and then raises ResultError, so catch it."
+      }
+    ],
+    "followup": {
+      "id": "6f",
+      "q": "Customer: \"Why use sessions at all? I can send the whole history again with the Messages API.\" What do sessions give them, and what do they cost?",
+      "strong": [
+        "Resume picks up the whole conversation, tool results included, without them storing or rebuilding it.",
+        "Earlier turns come back as cheap cache reads instead of full-price input, while the cache is warm.",
+        "fork_session branches a session without changing the original. But a fork gets a new session_id and its total still includes the parent's spend, so per-session differencing counts the parent twice: track which session it forked from.",
+        "The costs: transcripts are written to local disk by default, so a fleet of servers needs a shared session store. And these cost fields are the SDK's estimate, not an invoice."
+      ]
+    }
+  }
+}

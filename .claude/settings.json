@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./solutions/**)",
+      "Edit(./answers/**)",
+      "Bash(python lab.py skip:*)",
+      "Bash(python3 lab.py skip:*)",
+      "Bash(.venv/bin/python lab.py skip:*)"
+    ]
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "python3 lab.py statusline 2>/dev/null || python lab.py statusline"
+  }
+}

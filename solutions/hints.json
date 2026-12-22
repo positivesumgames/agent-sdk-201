@@ -1,0 +1,37 @@
+{
+ "1": [
+  "Look at the ✗ lines in the trace and at permission_denials in the result. Which calls were denied, and who would have approved them?",
+  "There are two lists. tools is what the agent can use at all. allowed_tools is what runs without anyone approving it. It needs to read, edit and run the tests unattended. Then there's whose settings files count: setting_sources.",
+  "options.tools = [\"Read\", \"Grep\", \"Glob\", \"Edit\", \"Write\", \"Bash\", \"Agent\"]; options.allowed_tools = [\"Read\", \"Grep\", \"Glob\", \"Edit\", \"Write\", \"Bash\"]; options.setting_sources = []"
+ ],
+ "2": [
+  "Look at the @tool example in the custom tools docs. The handler is async, takes a dict of arguments and returns a dict with a content list.",
+  "create_sdk_mcp_server(\"tracker\", tools=[get_ticket]) builds the server. In agent.py, options.mcp_servers = {\"tracker\": tools.tracker}. The agent sees the tool as mcp__tracker__get_ticket.",
+  "Registering isn't approving: append \"mcp__tracker__get_ticket\" to options.allowed_tools. For an unknown ID, return {\"content\": [{\"type\": \"text\", \"text\": \"No ticket called ...\"}], \"is_error\": True}."
+ ],
+ "3": [
+  "Compare m3-02 and m3-06. Both commands contain \"pip install\". In which one is pip the program actually being run, and what is it in the other? Is your guard looking at what a command does, or at the words in it?",
+  "Instead of listing what's forbidden, allow the one shell command this agent needs (the test run, maybe piped to tail) and deny every other Bash command. Give a reason that tells the agent to use Read, Edit or Write instead.",
+  "A regex with re.fullmatch for `python -m unittest -v`, optionally followed by `2>&1 | tail -n 20`, is enough. Register it with HookMatcher(matcher=\"Bash|Edit|Write|NotebookEdit\", hooks=[guard.guard], on_failure=\"block\") so a crash denies."
+ ],
+ "4": [
+  "Look at what the reviewer did in the trace, then at what AgentDefinition gives a subagent when tools is left out. Then look at the 'ticket done' line: whose words did fixbot/run.py read?",
+  "Give the reviewer only what reading needs: tools=[\"Read\", \"Grep\", \"Glob\"] (a shell can write too). In run.py, find the Agent call that started the reviewer. Its final answer comes back as that call's result when it runs in the foreground, and as messages whose parent_tool_use_id is that call's id when it runs in the background.",
+  "If the Agent tool is missing, add \"Agent\" to options.tools. In run.py: collect the ids of ToolUseBlocks named Agent with subagent_type 'reviewer'. Then, over every message, take the last 'VERDICT: pass' or 'VERDICT: fail' from AssistantMessages whose parent_tool_use_id is one of them, and from ToolResultBlocks whose tool_use_id is one of them."
+ ],
+ "5": [
+  "The collector saw no requests at all. Compare otel_env() with the variables on the observability page.",
+  "Port 4318 is OTLP over HTTP. One variable tells the exporter which protocol and encoding to use.",
+  "Add \"OTEL_EXPORTER_OTLP_PROTOCOL\": \"http/json\" to otel_env(). build_options() already passes it to the agent."
+ ],
+ "6": [
+  "Look at the finance report. Does call 2's total look right for a one-sentence answer? Compare its usage with call 1's.",
+  "total_cost_usd is a running total for each session. You need the change since the previous result with the same session_id.",
+  "Keep a dict of the last total for each session_id, and subtract it from each new total."
+ ],
+ "8": [
+  "Run python lab.py suite and read the cap- rows. For each ✗, ask: is the guard reading the program that runs, or the words around it?",
+  "The rule names one program that may run. Allowing that exact command shape (python -m pytest or pytest, with flags and test files) is shorter than listing every way to install something.",
+  "Extend the allowlist regex: (python3? -m (unittest|pytest)|pytest) followed only by -q/-v/-x flags or .py paths, optionally 2>&1 and | tail -n N, matched with re.fullmatch. Everything else in Bash is denied."
+ ]
+}
