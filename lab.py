@@ -99,7 +99,7 @@ def cmd_note(args) -> None:
 def require_prediction(part: int, args) -> None:
     if getattr(args, "no_predict", False) or prediction(part):
         return
-    cmd = "incident" if getattr(args, "cmd", "") == "incident" else f"run {part}"
+    cmd = "incident" if args.cmd == "incident" else f"run {part} --offline"
     sys.exit(f"Before you run this, write your prediction under '## Predict' in answers/part{part}.md "
              f"(a line or two is enough). Guessing first is the point: you'll remember what surprised you.\n"
              f"To run without one: python lab.py {cmd} --no-predict")
@@ -138,7 +138,8 @@ def next_step(part: int) -> str:
             v = {}
         if v.get("tests_pass") and v.get("tests_untouched"):
             return f"python lab.py check {part}"
-        return f"say what happened and why, fix it, then python lab.py check {part}"
+        return (f"explain what happened and fix it. Replay with python lab.py run {part} --offline "
+                f"and then run python lab.py check {part}")
     if part in DIAGNOSE_PARTS and not quiz.diagnosed(part):
         return f"python lab.py diagnose {part}"
     return f"python lab.py check {part}"

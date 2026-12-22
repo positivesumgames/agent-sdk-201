@@ -119,7 +119,7 @@ def rows() -> list[tuple[str, str, str, str]]:
     # Trace: spans from the last Module 5 run
     t5 = _rec("part5")
     if not _reached(5) or not t5:
-        out.append(("Trace", "·", "Act 2 (Module 5)" if not _reached(5) else "no run yet (python lab.py run 5)", ""))
+        out.append(("Trace", "·", "Act 2 (Module 5)" if not _reached(5) else "no run yet (python lab.py run 5 --offline)", ""))
     else:
         fresh = t5.get("code") == fp
         n = t5.get("spans") or 0

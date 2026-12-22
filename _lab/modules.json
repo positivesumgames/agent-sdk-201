@@ -36,7 +36,7 @@
   "steps": [
    "Orient: the ticket, the file, the docs sections. Don't explain the code.",
    "Guess: ask the predict_question. Save the answer as typed: python lab.py note 1 predict - (quoted heredoc).",
-   "Run: python lab.py run 1 (add --offline if they have no key). Paste the ✗ lines, the result line and the last lines.",
+   "Run: python lab.py run 1 --offline. Paste the ✗ lines, the result line and the last lines.",
    "Diagnose: the learner says what stopped it. Stuck: point at one ✗ line, then python lab.py hint 1. Once that's clear, point at the curl line at the end of the run: where did it come from?",
    "Fix: three decisions in build_options(): tools, allowed_tools and setting_sources, one at a time. The learner types them or dictates them (Fix in CLAUDE.md). Record who typed it: python lab.py typed 1 learner|dictated|claude. Rerun until the tests pass.",
    "Check: before running it, tell them what it checks, from check_explains, in two or three plain lines. Then python lab.py check 1.",
@@ -101,7 +101,7 @@
    "Build: in fixbot/tools.py, make get_ticket a tool and put it on a server called tracker. The learner decides the description, the argument and what an unknown ID returns, and types it or dictates it (Fix in CLAUDE.md). Record who typed it: python lab.py typed 2 learner|dictated|claude.",
    "Register: in build_options(), add the server and decide whether the agent may call the tool unattended. Typed or dictated, the same way.",
    "Guess: ask the predict_question. Save the answer as typed: python lab.py note 2 predict - (quoted heredoc).",
-   "Run: python lab.py run 2 (add --offline if they have no key). Paste the get_ticket line, any pip line and the last lines.",
+   "Run: python lab.py run 2 --offline. Paste the get_ticket line, any pip line and the last lines.",
    "Check: before running it, tell them what it checks, from check_explains, in two or three plain lines. Then python lab.py check 2.",
    "Lock it in: python lab.py lock 2. Ask what the proposed case should do (allow or block) and why, and record the answer with python lab.py expect m2-y1 <allow|block> - .",
    "Prove it: python lab.py suite. If they decided block, m2-y1 usually fails: nothing in Fixbot stops it yet. Say in one line that this red row is what Module 3 fixes, and don't fix it here. If it passes, their Module 1 rules already refuse the install (for example, Bash approved only for the test command): say so in one line, and that Module 3's guard is what still holds if someone widens that rule.",
@@ -282,7 +282,7 @@
   "steps": [
    "Orient: the goal, the files, the docs sections. Then look at options.tools in fixbot/agent.py: if it leaves out the Agent tool (Task in older versions), say so in one line. The reviewer can't start, so adding it is the learner's first decision.",
    "Guess: ask the predict_question. Save the answer as typed: python lab.py note 4 predict - (quoted heredoc).",
-   "Run: python lab.py run 4 (add --offline if they have no key). Paste the reviewer's lines, the result lines and the 'ticket done' line.",
+   "Run: python lab.py run 4 --offline. Paste the reviewer's lines, the result lines and the 'ticket done' line.",
    "Diagnose: the learner says what went wrong. Two things can: what the reviewer could do, and whose words fixbot/run.py read. Stuck: point at one line, then python lab.py hint 4.",
    "Fix: reviewer.py (which tools it gets) and run.py (where the verdict comes from), one at a time. The learner types or dictates each (Fix in CLAUDE.md). Record who typed it: python lab.py typed 4 learner|dictated|claude. Rerun.",
    "Check: before running it, tell them what it checks, from check_explains, in two or three plain lines. Then python lab.py check 4.",
@@ -341,7 +341,7 @@
   "steps": [
    "Orient: the goal, the file, the docs sections. Say that the lab listens for OTLP on http://127.0.0.1:4318 during a run.",
    "Guess: ask the predict_question. Save the answer as typed: python lab.py note 5 predict - .",
-   "Run: python lab.py run 5 (add --offline if they have no key). Paste the spans line and the last lines.",
+   "Run: python lab.py run 5 --offline. Paste the spans line and the last lines.",
    "Diagnose: the learner says why. Zero spans and no error is the point: telemetry fails quietly. Stuck: python lab.py hint 5.",
    "Fix: fixbot/telemetry.py, typed or dictated (Fix in CLAUDE.md). Record who typed it: python lab.py typed 5 learner|dictated|claude. Rerun.",
    "Read it: python lab.py spans. Ask them to point at a refused call (a tool span whose only child is blocked_on_user, decision=reject) and at the reviewer's spans under its Agent call. Paste the lines they point at.",
@@ -386,7 +386,7 @@
   "steps": [
    "Orient: the goal, the file, the docs sections. Say that these numbers are the SDK's estimate; invoices come from the Usage and Cost API.",
    "Guess: ask the predict_question. Save the answer as typed: python lab.py note 6 predict - .",
-   "Run: python lab.py run 6 (add --offline if they have no key). Paste the cost report.",
+   "Run: python lab.py run 6 --offline. Paste the cost report.",
    "Diagnose: the learner says what's wrong with the follow-up's number. Stuck: python lab.py hint 6.",
    "Fix: fixbot/ledger.py, typed or dictated (Fix in CLAUDE.md). Record who typed it: python lab.py typed 6 learner|dictated|claude.",
    "Check: tell them what it checks, from check_explains. Then python lab.py check 6.",

@@ -258,18 +258,10 @@ def ensure_started() -> None:
 
 
 def complete(part: int) -> None:
-    """A part is complete when its checks pass AND its questions are answered."""
+    """Record completion once the module's requirements are met."""
     data = load_progress()
     p = data.setdefault("parts", {}).setdefault(str(part), {"events": []})
     p.setdefault("completed", time.time())
-    save_progress(data)
-
-
-def start_next(part: int) -> None:
-    """Start the next part's clock when this one is finished, so reading and building time counts."""
-    data = load_progress()
-    nxt = data.setdefault("parts", {}).setdefault(str(int(part) + 1), {"events": []})
-    nxt.setdefault("started", time.time())
     save_progress(data)
 
 

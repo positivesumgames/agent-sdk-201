@@ -196,14 +196,12 @@ def run(part: int, kind: str, as_json: bool = False) -> None:
         _mcq(part, n, q)
     if kind == "quiz" and b.get("followup") and not finished(part, b["followup"]["id"]):
         _followup(part, b["followup"])
-    if kind == "quiz" and done(part):
-        if C.load_progress().get("parts", {}).get(str(part), {}).get("passed"):
-            C.complete(part)
-        C.start_next(part)
     if kind == "diagnose":
-        print(f"\nNow fix it, then: python lab.py check {part}")
+        retry = "python lab.py incident" if part == 3 else f"python lab.py run {part} --offline"
+        print(f"\nAfter the fix, rerun {retry}, then python lab.py check {part}.")
     else:
-        print(f"\nQuiz for part {part} done." + (f" Next: LAB.md, part {part + 1}." if part < 6 else ""))
+        _maybe_complete(part)
+        print(f"\nQuiz for part {part} done. See your progress with python lab.py status.")
 
 
 def answer(part: int, qid: str, choice: str) -> None:
@@ -244,10 +242,9 @@ def rate(part: int, qid: str, rating: str) -> None:
 
 
 def _maybe_complete(part: int) -> None:
+    from . import modules
     if done(part):
-        if C.load_progress().get("parts", {}).get(str(part), {}).get("passed"):
-            C.complete(part)
-        C.start_next(part)
+        modules.maybe_complete(part)
 
 
 def hint(part: int) -> None:

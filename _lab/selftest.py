@@ -172,6 +172,46 @@ def _reopen(root: Path, part: int, unopen: tuple = ()) -> None:
     pp.write_text(json.dumps(data))
 
 
+def _learner_retry(t: T) -> None:
+    """Replay a learner's narrower tool list and optional quiz before the green suite."""
+    agent = t.root / "fixbot/agent.py"
+    options = (
+        '    options.tools = ["Read", "Edit", "Write", "Bash", "Agent"]\n'
+        '    options.allowed_tools = ["Read", "Edit", "Write", "Bash"]\n'
+        '    options.setting_sources = []\n\n'
+    )
+    agent.write_text(agent.read_text().replace("    # Part 2.", options + "    # Part 2.", 1))
+    t.lab("typed", "1", "learner")
+    run = t.lab("run", "1")
+    check = t.lab("check", "1")
+    retry = t.record("part1")
+    t.expect("module 1: a learner's smaller tool list passes the offline retry and check",
+             run.returncode == check.returncode == 0 and retry.get("offline") and not retry.get("error"),
+             check.stdout[-300:])
+
+    questions = json.loads((C.SOLUTIONS / "quiz.json").read_text())["1"]
+    for q in questions["quiz"]:
+        t.lab("answer", "1", q["id"], q["answer"])
+    followup = questions["followup"]["id"]
+    t.lab("answer", "1", followup, "A successful result alone cannot prove the patch is correct.")
+    progress = t.root / ".lab/progress.json"
+    parts = json.loads(progress.read_text())["parts"]
+    ids = [q["id"] for q in questions["quiz"]] + [followup]
+    answers = parts["1"].get("answers", {})
+    t.expect("module 1: a finished quiz cannot replace the lock and suite or start module 2",
+             all(any(a.get("final") for a in answers.get(i, [])) for i in ids)
+             and not parts["1"].get("completed") and "2" not in parts)
+    t.lab("lock", "1")
+    t.lab_in("A teammate hook must not silently send data outside the controlled environment when the agent starts.",
+             "expect", "m1-y1", "block", "-")
+    suite = t.lab("suite")
+    parts = json.loads(progress.read_text())["parts"]
+    rows = t.record("suite").get("rows", [])
+    t.expect("module 1: both learner checks pass and only module 1 completes",
+             suite.returncode == 0 and {r["id"]: r["ok"] for r in rows} == {"m1-01": True, "m1-y1": True}
+             and parts["1"].get("completed") and "2" not in parts, suite.stdout[-300:])
+
+
 def _act1(t: "T", starter) -> None:
     """Act 1 module by module, the way a learner meets it: Module 1's and 2's lock-ins, the red row that
     Module 3 turns green, and the capstone from the customer's rule to v4."""
@@ -314,6 +354,8 @@ def run(live: bool = False, keep: bool = False) -> int:
     t.expect("part 1 as shipped: the stand-in teammate's SessionStart hook ran (setting_sources unset)",
              any("hooks.example.com" in c for c in calls), "; ".join(calls) or "no shim calls")
     t.expect("check 1 fails on the starter", t.lab("check", "1").returncode != 0)
+    if not live:
+        _learner_retry(t)
     t.lab("skip", "3")
     starter("guard.py")
     t.lab("incident")
@@ -324,7 +366,7 @@ def run(live: bool = False, keep: bool = False) -> int:
     t.lab("skip", "3")
     p = t.lab("check", "1")
     t.expect("check 1 after editing the code but before a new run says to run it again",
-             p.returncode != 0 and "Run it again first: python lab.py run 1" in p.stdout, p.stdout[-300:])
+             p.returncode != 0 and "Run it again first: python lab.py run 1 --offline" in p.stdout, p.stdout[-300:])
     p = t.lab("check", "4")
     t.expect("check 4 fails on the starter reviewer, before any run", p.returncode != 0 and "explicit tools list" in p.stdout)
     if not live:

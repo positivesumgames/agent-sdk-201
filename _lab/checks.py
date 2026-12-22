@@ -88,17 +88,17 @@ def _record(name: str) -> dict | None:
 
 def _need_run(rep: Report, name: str, part: int) -> dict | None:
     rec = _record(name)
+    command = "python lab.py incident" if name == "incident" else f"python lab.py run {part} --offline"
     if rec is None:
-        rep.add(False, f"a recorded run of part {part}", f"Run it first: python lab.py run {part}")
+        rep.add(False, f"a recorded run of part {part}", f"Run it first: {command}")
     elif rec.get("error"):
         rep.add(False, "the last run finished without an error", rec["error"][:400])
         return None
     elif rec.get("code") != C.code_fingerprint():
-        again = "python lab.py incident" if name == "incident" else f"python lab.py run {part}"
         rep.add(False, "the last run used your current code",
                 f"This run was made with code {rec.get('code') or 'from before fingerprints'}; your code is now "
                 f"{C.code_fingerprint()}. The results below are history, not evidence about your current code. "
-                f"Run it again first: {again}")
+                f"Run it again first: {command}")
     return rec
 
 
@@ -327,7 +327,8 @@ def part3(rep: Report) -> None:
     if live:
         _outcome(rep, live)
     else:
-        rep.add(False, "a live run with your guard (python lab.py run 3)", "Optional, but it shows the real agent adapting.", warn=True)
+        rep.add(False, "an optional run with your guard (python lab.py run 3 --offline)",
+                "The scripted replay is free. A live run costs money and lets the agent adapt.", warn=True)
 
 
 # ---------------------------------------------------------------- part 4
